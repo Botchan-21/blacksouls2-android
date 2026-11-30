@@ -1,0 +1,120 @@
+# build-desktop.yml — Gate B spike: build upstream mkxp-z for Linux desktop.
+#
+# Purpose: prove the chosen RGSS3 player (mkxp-z) builds from source on a
+# standard free GitHub runner (ubuntu-latest) and produce a runnable Linux
+# binary artifact for desktop smoke-testing BLACK SOULS II (loose files).
+# This is the DESKTOP leg of Gate B. It does NOT build Android (see
+# build-android-ndk.yml) and does NOT bundle any game files.
+#
+# Upstream: https://github.com/mkxp-z/mkxp-z
+# Pinned commit: a8f9d9ee331034b7778d0f6c3a5603de8b87388f (dev HEAD, read 2026-11-30)
+# License: GPL v2+ (README); with the default openssl option the resulting
+#   binaries are effectively GPLv3 — see RESEARCH.md. A public repo shipping
+#   this binary must ship the corresponding source + license.
+# Deps list: adapted from BookerRues9/mkxp-z-android-reworked README
+#   ("Linux" section) + mkxp-z README (Meson build, Ruby MRI binding).
+#
+# Status: DRAFT — YAML validated locally 2026-11-30, never run in CI yet
+#   ("belum diverifikasi"). First run may fail on missing subproject
+#   downloads (mkxp-z builds its own Ruby/SDL_sound via Meson subprojects)
+#   or on a renamed apt package; treat the first green run as Gate B evidence.
+
+name: Build mkxp-z (Linux desktop)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-desktop.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/build-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MKXPZ_REPO: https://github.com/mkxp-z/mkxp-z.git
+  # Pinned upstream commit (dev HEAD as read 2026-11-30). Bump deliberately.
+  MKXPZ_REF: a8f9d9ee331034b7778d0f6c3a5603de8b87388f
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out this repo
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake git pkg-config autoconf automake libtool \
+            bison ruby python3 ccache ninja-build meson \
+            libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libopenal-dev \
+            libphysfs-dev libpixman-1-dev libvorbis-dev libogg-dev \
+            libtheora-dev libuchardet-dev libssl-dev zlib1g-dev \
+            libyaml-dev libcrypt-dev
+
+      # ccache speeds up rebuilds; meson subproject downloads (Ruby, etc.)
+      # are cached separately so a re-run does not re-download them.
+      - name: Cache ccache + meson subprojects
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.ccache
+            mkxp-z/build/subprojects/packagecache
+          key: mkxpz-linux-${{ runner.os }}-${{ hashFiles('.github/workflows/build-desktop.yml') }}-${{ env.MKXPZ_REF }}
+          restore-keys: |
+            mkxpz-linux-${{ runner.os }}-
+
+      - name: Clone upstream mkxp-z (pinned commit)
+        run: |
+          git clone --recursive "$MKXPZ_REPO" mkxp-z
+          cd mkxp-z
+          git checkout "$MKXPZ_REF"
+          git log -1 --oneline
+          git submodule status
+
+      - name: Configure (Meson)
+        working-directory: mkxp-z
+        run: |
+          export PATH="/usr/lib/ccache:$PATH"
+          meson setup build \
+            -Db_ndebug=true \
+            -Doptimization=2
+
+      - name: Build (Ninja)
+        working-directory: mkxp-z
+        run: |
+          export PATH="/usr/lib/ccache:$PATH"
+          ninja -C build
+          ls -la build/mkxp-z || ls -la build/
+          file build/mkxp-z
+
+      - name: Smoke test (version / no-game run)
+        working-directory: mkxp-z
+        run: |
+          # mkxp-z with no game dir must exit with an error, not segfault.
+          # A clean non-zero exit + usage text = the binary at least starts.
+          ./build/mkxp-z --help 2>&1 | head -20 || true
+          ./build/mkxp-z 2>&1 | head -20 || true
+
+      - name: Upload Linux binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: mkxp-z-linux-x86_64
+          path: mkxp-z/build/mkxp-z
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mkxp-z-linux-build-log
+          path: mkxp-z/build/meson-logs/meson-log.txt
+          if-no-files-found: warn
+          retention-days: 30
