@@ -18,6 +18,10 @@
 #   ("belum diverifikasi"). First run may fail on missing subproject
 #   downloads (mkxp-z builds its own Ruby/SDL_sound via Meson subprojects)
 #   or on a renamed apt package; treat the first green run as Gate B evidence.
+# Fix 2026-11-30 (run 46422031375): upstream meson.build sets
+#   exe_name = project_name + '.' + cpu, so the Linux binary is
+#   mkxp-z.x86_64, NOT mkxp-z. Upload/smoke paths corrected accordingly.
+#   Job timeout 60 -> 90 min (configure alone took ~45 min).
 
 name: Build mkxp-z (Linux desktop)
 
@@ -42,7 +46,7 @@ env:
 jobs:
   build-linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Check out this repo
         uses: actions/checkout@v4
@@ -91,22 +95,22 @@ jobs:
         run: |
           export PATH="/usr/lib/ccache:$PATH"
           ninja -C build
-          ls -la build/mkxp-z || ls -la build/
-          file build/mkxp-z
+          ls -la build/mkxp-z.x86_64 || ls -la build/
+          file build/mkxp-z.x86_64
 
       - name: Smoke test (version / no-game run)
         working-directory: mkxp-z
         run: |
           # mkxp-z with no game dir must exit with an error, not segfault.
           # A clean non-zero exit + usage text = the binary at least starts.
-          ./build/mkxp-z --help 2>&1 | head -20 || true
-          ./build/mkxp-z 2>&1 | head -20 || true
+          ./build/mkxp-z.x86_64 --help 2>&1 | head -20 || true
+          ./build/mkxp-z.x86_64 2>&1 | head -20 || true
 
       - name: Upload Linux binary
         uses: actions/upload-artifact@v4
         with:
           name: mkxp-z-linux-x86_64
-          path: mkxp-z/build/mkxp-z
+          path: mkxp-z/build/mkxp-z.x86_64
           if-no-files-found: error
           retention-days: 30
 
