@@ -53,7 +53,14 @@ Android yang bisa dimainkan secara native.
 
 - `python3 ~/workspace/custom-connectors/custom.github/bin/github_api.py me` → 200
 - `python3 .../github_api.py post /user/repos '{...blacksouls2-android...}'` → **201**
-- `bash -n vm-setup.sh` → (hasil dicatat setelah pengecekan)
+- `bash -n vm-setup.sh` → **SYNTAX OK** (2026-11-30 12:19 UTC)
+- Push 4 file via Contents API (`push_files.py`, lokal saja, tidak di-push ke repo):
+  `.gitignore` → 201, commit `488ca5ffea990e03df0f3b2465dfd7a0c233e123`;
+  `vm-setup.sh` → 201, commit `24d847bb34c87d7d016974f72958d50984e01409`;
+  `STATUS.md` → 201, commit `45a005bf06776eb57dcb30af2bfbcf4d5a208cc1`;
+  `README.md` → 200 (update file auto-init), commit `3a73c87e8ce72a3500ac8098b02e7b02ff8cfc8c`.
+- Verifikasi tree repo (`GET /git/trees/main?recursive=1` → 200): hanya 4 file
+  di atas, tidak ada file game/keystore/ZIP.
 
 ## Langkah berikutnya
 
@@ -70,15 +77,35 @@ Android yang bisa dimainkan secara native.
 
 ## Network test §2(a) — download artifact/release GitHub
 
-_(Diisi setelah pengujian; URL, HTTP status, byte, waktu, dan host redirect
-dicatat persis.)_
+**HASIL: ✅ BERHASIL (2026-11-30 12:20 UTC)**
+
+- URL: `https://github.com/cli/cli/releases/download/v2.74.2/gh_2.74.2_linux_amd64.tar.gz`
+  (release asset publik, repo `cli/cli`)
+- HTTP status: **200**
+- Byte diunduh: **13.851.192 byte** (13,2 MB); `file` mengonfirmasi gzip valid
+- Waktu total: **1,37 detik** (~9,8 MB/detik); time-to-connect 0,0012 detik
+- Redirect: **1×** ke `release-assets.githubusercontent.com` (host redirect
+  GitHub dapat dijangkau — penting karena artifact Actions juga memakai host ini)
+- File uji disimpan di `/tmp/gh_test.tar.gz` lalu dihapus; bukan file game.
 
 ## Network test §2(b) — upload Google Drive 50 MB
 
-_(Diisi setelah pengujian; jika Drive tidak terkoneksi, dicatat sebagai
-blocker [TANYA]: Drive belum terkoneksi, upload belum diuji, perlu user
-menghubungkan Drive.)_
+**HASIL: ⏳ BELUM DIUJI — [TANYA] BLOCKER**
+
+- `hatch_gws_cli drive status` (2026-11-30 12:20 UTC) → `not_connected`
+  (`"google_drive is not connected"`).
+- Upload 50 MB **tidak** diuji karena Drive belum terkoneksi. Subagent tidak
+  dapat melakukan OAuth browser; perlu user menghubungkan Google Drive
+  (parent agent yang menangani).
+- Setelah Drive terkoneksi, uji dengan file 50 MB dari `dd /dev/urandom`
+  (BUKAN file game), upload, catat waktu/byte/hasil, lalu hapus file uji
+  dari Drive.
 
 ## Blocker
 
-- (Diisi bila ada; format: deskripsi — alternatif gratis / tindakan yang dibutuhkan.)
+- **[TANYA] Google Drive belum terkoneksi** — upload 50 MB (§2(b)) belum
+  diuji. Tindakan: user menghubungkan Google Drive, lalu uji ulang.
+  Alternatif gratis sementara: unduh artifact/release via §2(a) sudah
+  terbukti bisa; distribusi file besar lain ditunda sampai Drive terhubung.
+- Tidak ada blocker biaya: semua langkah Gate A sejauh ini gratis
+  (repo public, runner standar gratis, tanpa fitur berbayar).
