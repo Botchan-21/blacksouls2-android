@@ -142,3 +142,17 @@ Android yang bisa dimainkan secara native.
 - Yang dibutuhkan: token baru dengan `workflow` scope / izin Actions, ATAU koneksi OAuth GitHub connector + instalasi app. Jangan pakai runner/fitur berbayar; repo tetap publik.
 - Workflow tetap lokal di `~/workspace/gateb-research/workflows/` (tidak diubah): build-desktop.yml (120 baris) dan build-android-ndk.yml (188 baris), YAML-validated.
 - Langkah berikut: setelah akses workflow beres, push kedua workflow, pantau run desktop (timeout 60 mnt) dan NDK spike (timeout 120 mnt, job mkxpz-native-spike continue-on-error), lalu audit Scripts.rvdata2 setelah Game.rgss3a lengkap di staging.
+
+
+---
+
+## Verifikasi anti-bayar — 2026-11-30 19:51 WIB (diperiksa ulang atas permintaan user)
+
+Diverifikasi langsung, bukan asumsi:
+
+- Repo: `private: false`, `visibility: public`, bukan fork, branch `main` (GET /repos → 200).
+- Semua job di kedua workflow memakai `runs-on: ubuntu-latest` saja (3 job total, tidak ada `self-hosted`, `macos`, `windows`, atau runner lebih besar).
+- Action yang dipakai hanya yang gratis/publik: `actions/checkout@v4`, `actions/setup-java@v4`, `android-actions/setup-android@v3`, `actions/upload-artifact@v4` (retention 30 hari), `actions/cache@v4`.
+- Dokumen billing GitHub: "GitHub Actions usage is free for self-hosted runners and for public repositories that use standard GitHub-hosted runners." Pengecualian satu-satunya yang relevan: "Larger runners are always charged for, even when used by public repositories" — dan proyek ini TIDAK memakai larger runner.
+- Artifact/cache saat ini kecil (binary .so, binary mkxp-z, log) dan retention 30 hari — jauh di bawah allowance cache 10 GB per repo. Bila suatu saat artifact/cache mendekati batas, hapus artifact lama, jangan beli storage.
+- ATURAN TETAP: repo harus tetap PUBLIC, runner hanya `ubuntu-latest` standar, dilarang private repo, larger runner, add-on berbayar, dan kuota berbayar. Setiap workflow baru WAJIB dicek `runs-on`-nya sebelum di-push. Jika ada langkah yang berpotensi menimbulkan biaya, JANGAN LAKUKAN — catat sebagai blocker beserta alternatif gratisnya.
