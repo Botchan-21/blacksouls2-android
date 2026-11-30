@@ -156,3 +156,47 @@ Diverifikasi langsung, bukan asumsi:
 - Dokumen billing GitHub: "GitHub Actions usage is free for self-hosted runners and for public repositories that use standard GitHub-hosted runners." Pengecualian satu-satunya yang relevan: "Larger runners are always charged for, even when used by public repositories" — dan proyek ini TIDAK memakai larger runner.
 - Artifact/cache saat ini kecil (binary .so, binary mkxp-z, log) dan retention 30 hari — jauh di bawah allowance cache 10 GB per repo. Bila suatu saat artifact/cache mendekati batas, hapus artifact lama, jangan beli storage.
 - ATURAN TETAP: repo harus tetap PUBLIC, runner hanya `ubuntu-latest` standar, dilarang private repo, larger runner, add-on berbayar, dan kuota berbayar. Setiap workflow baru WAJIB dicek `runs-on`-nya sebelum di-push. Jika ada langkah yang berpotensi menimbulkan biaya, JANGAN LAKUKAN — catat sebagai blocker beserta alternatif gratisnya.
+
+---
+
+## Gate B — hasil run Actions pertama (2026-11-30, ~19:47–20:40 WIB)
+
+### Workflow ter-push (token kini punya workflow scope)
+- `build-desktop.yml` commit `ee8772f6ee267ea26e2d9c288dd8a4cddb13a11d` (201), run 46422031375.
+- `build-android-ndk.yml` commit `a4957295108343cdadcdbc9e1438597331c152ed` (201), run 46422033398.
+- Semua run gratis: `runs-on: ubuntu-latest` saja, repo publik.
+
+### Desktop run 46422031375 — COMPLETED / FAILURE (~53 mnt, 12:47:35–13:40:33Z)
+- Langkah 1–5 sukses (deps, cache, clone mkxp-z commit `a8f9d9ee…`).
+- Langkah 6 Configure (Meson): **sukses**, tapi memakan ~45 menit.
+- Langkah 7 Build (Ninja): **sukses** — binary mkxp-z berhasil di-build.
+- Langkah 8 Smoke test: sukses (tapi perintahnya di-mask `|| true`, jadi tidak membuktikan apa-apa).
+- Langkah 9 Upload Linux binary: **FAILURE**. Anotasi persis: `No files were found with the provided path: mkxp-z/build/mkxp-z. No artifacts will be uploaded.`
+- Penyebab (terverifikasi dari `meson.build` upstream baris 10): `exe_name = meson.project_name() + '.' + host_machine.cpu()` — binary Linux bernama **`mkxp-z.x86_64`**, bukan `mkxp-z`. Workflow meng-upload path yang salah. (Catatan: `file build/mkxp-z` di langkah 7 tidak membuktikan apa-apa — GNU `file` mengembalikan exit 0 meski file tidak ada, terverifikasi lokal.)
+- Artifact yang ada: hanya `mkxp-z-linux-build-log` (123.665 byte, meson-log.txt). Tidak ada binary.
+- Perbaikan yang dibutuhkan (BELUM dilakukan — di luar batas iterasi tugas ini): ubah path upload (dan smoke test) ke `mkxp-z/build/mkxp-z.x86_64`; pertimbangkan naikkan job timeout 60 → 90 menit karena configure saja ~45 menit.
+
+### NDK run 46422033398 — COMPLETED / FAILURE (~20 dtk)
+- Kedua job gagal di langkah 4 `Set up Android SDK` (`android-actions/setup-android@v3`), sisanya skipped.
+- Penyebab (terverifikasi): v3 `action.yml` default `packages: 'tools platform-tools'`; paket legacy `tools` sudah tidak diserve Google — README upstream: `Asking for it fails with 'Failed to find package 'tools''`. Log zip tidak bisa diunduh lewat helper (redirect diblokir); anotasi hanya `Process completed with exit code 1.`
+- Perbaikan #1, commit `21c7a9e3f74ba29b5fcaa3953e46e0d545dfe378`: `with: packages: platform-tools` di kedua job.
+
+### NDK re-run 46422291723 (setelah perbaikan #1) — COMPLETED / SUCCESS (run-level)
+- `ndk-hello`: **SUCCESS** (31 dtk, 12:49:16–12:49:47Z), semua langkah sukses termasuk Install NDK r25c, compile arm64-v8a + flag 16K page, upload .so. Artifact `ndk-hello-arm64-v8a` (1.774 byte). **Ini membuktikan toolchain NDK r25c + 16K alignment jalan di runner gratis.**
+- `mkxpz-native-spike`: **FAILURE** (25 dtk). Setup Android SDK kini sukses; gagal di langkah 6 `Install NDK r25c + SDK platform`: `sdkmanager "ndk;25.2.9519653" "platforms;android-37" "build-tools;36.0.0"`.
+- Penyebab (kuat, bukan dari log — log tidak bisa diunduh): tidak ada paket `platforms;android-37`; sejak API 37 platform memakai minor version (`platforms;android-37.0`). Bukti: Appcircle docs (`from API 37 the platform package has a minor version, for example platforms;android-37.0`), commit CI 5 hari lalu (`compileSdk = 37 is platforms;android-37.0, and there is no platforms;android-37`), dan `android.yml` Booker baris 160–165 yang meng-install platform secara dinamis via `sdkmanager --list`. `build-tools;36.0.0` adalah paket yang valid, jadi bukan penyebab.
+- Perbaikan #2, commit `37d755207e51e58f8dc39d1280014b15f6766788`: hapus `platforms;android-37` dari langkah 6 (spike native hanya butuh NDK + build-tools; platform dinamis milik Booker bila Gradle nanti membutuhkannya).
+
+### NDK re-run 46422758772 (setelah perbaikan #2) — COMPLETED / SUCCESS (run-level) — TAPI hasil spike PALSU
+- `ndk-hello`: **SUCCESS** lagi (31 dtk). `mkxpz-native-spike`: conclusion **success** di API, TAPI:
+  - Job hanya 35 dtk (12:52:13–12:52:48Z) — build Ruby + SDL2 + OpenAL + PhysFS dari source tidak mungkin selesai dalam 35 dtk.
+  - Artifact `mkxpz-android-native-spike-log` hanya **579 byte**; tidak ada artifact native libs sama sekali (anotasi: `No files were found with the provided path: spike-src/app/jni/**/libs/arm64-v8a/*.so`).
+  - Penyebab: langkah 9 build memakai `./get_deps.sh 2>&1 | tee log` **tanpa `set -o pipefail`** — exit status pipeline adalah exit status `tee` (0), jadi kegagalan build ter-mask dan langkah dilaporkan sukses.
+  - Teks error persis dari `get_deps.sh`/`make` **TIDAK tersedia**: log zip Actions redirect-nya diblokir helper (dan `browser.open` ke URL log mengembalikan 403); anotasi hanya `Process completed with exit code 1.` (itu dari run lama, bukan run ini — di run ini bahkan tidak ada anotasi failure). Yang dibutuhkan: unduh `deps-build.log` (579 byte) lewat browser task agen utama.
+- Perbaikan yang dibutuhkan (BELUM dilakukan — batas iterasi tugas ini): tambah `set -euo pipefail` di langkah 9 build spike (dan pastikan `deps-build.log` selalu ter-upload), lalu re-run NDK spike sekali. Jangan iterasi lagi tanpa membaca isi log 579 byte itu dulu.
+
+### Langkah berikut Gate B
+1. Perbaiki `build-desktop.yml`: path binary → `mkxp-z/build/mkxp-z.x86_64` (build + smoke + upload), naikkan timeout job 60 → 90 menit, re-run desktop.
+2. Ambil isi `deps-build.log` run 46422758772 (artifact `mkxpz-android-native-spike-log`, 579 byte) via browser task, lalu perbaiki langkah 9 spike dengan `set -euo pipefail` dan re-run NDK.
+3. Setelah binary desktop ada: unduh ke VM, boot game sampai title di xvfb + screenshot (menunggu Game.rgss3a lengkap — transfer kini lewat Google Drive, bukan SFTP).
+4. Audit Scripts.rvdata2 setelah Game.rgss3a lengkap di staging.
