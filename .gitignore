@@ -1,0 +1,22 @@
+# BLACK SOULS II — game assets and build outputs (NEVER commit these)
+*.rgss3a
+*.rvdata2
+Data/
+Scripts.rvdata2
+Audio/
+Graphics/
+Movies/
+Fonts/
+game-staging/
+*.zip
+*.keystore
+*.jks
+
+# Build outputs / staging
+build/
+node_modules/
+*.apk
+
+# OS / editor
+.DS_Store
+Thumbs.db
