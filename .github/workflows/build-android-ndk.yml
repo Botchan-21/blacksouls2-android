@@ -142,7 +142,13 @@ jobs:
 
       - name: Install NDK r25c + SDK platform
         run: |
-          sdkmanager "ndk;${NDK_VERSION}" "platforms;android-37" "build-tools;36.0.0"
+          # NOTE (2026-11-30): 'platforms;android-37' does not exist — since
+          # API 37 the platform package carries a minor version
+          # (e.g. 'platforms;android-37.0'); sdkmanager failed with exit 1
+          # on that package. The native spike only needs NDK + build-tools
+          # (upstream Booker installs the platform dynamically via
+          # 'sdkmanager --list' when Gradle needs it), so drop it here.
+          sdkmanager "ndk;${NDK_VERSION}" "build-tools;36.0.0"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
           echo "ARCH=linux-x86_64" >> "$GITHUB_ENV"
