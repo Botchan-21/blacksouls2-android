@@ -1,0 +1,188 @@
+# build-android-ndk.yml — Gate B spike: MINIMAL ARM64 NDK build.
+#
+# Purpose: start the Android leg EARLY, in parallel with the desktop build.
+# Job 1 (ndk-hello, must pass) proves the toolchain works on a standard free
+#   ubuntu-latest runner: JDK + Android SDK + NDK r25c, cross-compile a
+#   minimal native library for arm64-v8a, verify it, upload the .so.
+# Job 2 (mkxpz-native-spike, exploratory) quantifies the REAL blocker: it
+#   clones BookerRues9/mkxp-z-android-reworked (pinned commit, read-only)
+#   and runs its documented native-deps build for ONE ABI (arm64-v8a).
+#   It is allowed to fail (continue-on-error) — a failure with a full log
+#   IS the spike result: it tells us whether Ruby-for-Android, SDL2,
+#   OpenAL, PhysFS etc. build under the NDK, and how long it takes.
+#   It does NOT run Gradle / assemble an APK (that comes after the native
+#   libs build green).
+#
+# Why NDK r25c (25.2.9519653)? BookerRues9 README ("Why NDK r25c?"): it is
+#   the last NDK that can target Android 4.4 (r26+ requires API 21), and
+#   SDL 2.32 requires API 19. Our target is Android 14 / arm64-v8a
+#   (Infinix Note 30 Pro, Helio G99), so r25c is fine and matches the
+#   only maintained Android port we found.
+# 16 KB page-size alignment (Android 15+ requirement) is enforced by the
+#   Booker build with -Wl,-z,max-page-size=16384; the hello job below
+#   uses the same flag so the spike already proves the flag works.
+#
+# Upstream spike target: https://github.com/BookerRues9/mkxp-z-android-reworked
+# Pinned commit: a36f0d6d77dc84bd531f5c4ce2a88a15337e1e3f (main HEAD, read 2026-11-30)
+# License of that repo: LICENSE file says GPL-3.0; its README says
+#   "GPL v2 or later ... same license" as mkxp-z. Treat as GPL-3.0 (see RESEARCH.md).
+#
+# Status: DRAFT — YAML validated locally 2026-11-30, never run in CI yet
+#   ("belum diverifikasi"). No game files are used or uploaded anywhere.
+
+name: Build Android NDK spike (arm64-v8a)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-android-ndk.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/build-android-ndk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NDK_VERSION: 25.2.9519653 # NDK r25c — see header note
+  ANDROID_API: "34"         # SDK platform for the spike (target phone is API 34 / Android 14)
+  SPIKE_REPO: https://github.com/BookerRues9/mkxp-z-android-reworked.git
+  SPIKE_REF: a36f0d6d77dc84bd531f5c4ce2a88a15337e1e3f
+
+jobs:
+  # ---- Job 1: toolchain proof (must pass) -------------------------------
+  ndk-hello:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out this repo
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK r25c
+        run: |
+          sdkmanager "ndk;${NDK_VERSION}" "platforms;android-${ANDROID_API}"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          ls "$ANDROID_HOME/ndk/${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin/" | grep -E "aarch64.*clang" | head
+
+      - name: Compile minimal arm64-v8a native library
+        run: |
+          export NDK="$ANDROID_HOME/ndk/${NDK_VERSION}"
+          export CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"
+          mkdir -p spike
+          cat > spike/hello.c <<'EOF'
+          /* Minimal JNI-shaped native lib: proves NDK clang + 16K page flag. */
+          #include <jni.h>
+          JNIEXPORT jint JNICALL
+          Java_com_lo_blacksouls2_Spike_hello(JNIEnv *env, jobject thiz) {
+            (void)env; (void)thiz;
+            return 42;
+          }
+          EOF
+          "$CC" -shared -fPIC -O2 -Wl,-z,max-page-size=16384 \
+            -o spike/libhello-arm64-v8a.so spike/hello.c
+          file spike/libhello-arm64-v8a.so
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h spike/libhello-arm64-v8a.so | grep -E "Class|Machine"
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -l spike/libhello-arm64-v8a.so | grep -i "LOAD" | head -5
+
+      - name: Upload hello .so
+        uses: actions/upload-artifact@v4
+        with:
+          name: ndk-hello-arm64-v8a
+          path: spike/libhello-arm64-v8a.so
+          if-no-files-found: error
+          retention-days: 30
+
+  # ---- Job 2: native-deps spike against the maintained Android port -----
+  # Allowed to fail: its log is the deliverable (proves/quantifies blocker).
+  mkxpz-native-spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    continue-on-error: true
+    steps:
+      - name: Check out this repo
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install build tools (host)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake autoconf automake libtool pkg-config \
+            bison xxd ruby git wget
+          ruby --version
+
+      - name: Install NDK r25c + SDK platform
+        run: |
+          sdkmanager "ndk;${NDK_VERSION}" "platforms;android-37" "build-tools;36.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "ARCH=linux-x86_64" >> "$GITHUB_ENV"
+
+      - name: Cache downloaded native deps
+        uses: actions/cache@v4
+        with:
+          path: spike-src/app/jni/deps
+          key: mkxpz-android-deps-${{ runner.os }}-${{ env.SPIKE_REF }}
+          restore-keys: |
+            mkxpz-android-deps-${{ runner.os }}-
+
+      - name: Clone Android port (pinned commit, read-only spike)
+        run: |
+          git clone "$SPIKE_REPO" spike-src
+          cd spike-src
+          git checkout "$SPIKE_REF"
+          git log -1 --oneline
+          ls app/jni/
+
+      # Per that repo's README ("Local Android Build Without Docker"):
+      #   cd app/jni && ./get_deps.sh && (cd mkxp-z && ./make_xxd.sh)
+      #   && make ABI=arm64-v8a
+      # This builds Ruby + SDL2 + OpenAL + PhysFS etc. for Android from
+      # source — the step most likely to fail or take very long. The log
+      # (uploaded always) is what Gate B needs.
+      - name: Build native deps + mkxp-z for arm64-v8a (SPIKE)
+        working-directory: spike-src/app/jni
+        run: |
+          set -x
+          ./get_deps.sh 2>&1 | tee "$GITHUB_WORKSPACE/deps-build.log"
+          (cd mkxp-z && ./make_xxd.sh) 2>&1 | tee -a "$GITHUB_WORKSPACE/deps-build.log"
+          make ABI=arm64-v8a 2>&1 | tee -a "$GITHUB_WORKSPACE/deps-build.log"
+          echo "--- native libs produced: ---" | tee -a "$GITHUB_WORKSPACE/deps-build.log"
+          find . -name "*.so" | tee -a "$GITHUB_WORKSPACE/deps-build.log"
+
+      - name: Upload spike build log (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mkxpz-android-native-spike-log
+          path: deps-build.log
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload built native libs (if any)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mkxpz-android-native-libs-arm64-v8a
+          path: spike-src/app/jni/**/libs/arm64-v8a/*.so
+          if-no-files-found: warn
+          retention-days: 30
