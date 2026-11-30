@@ -178,7 +178,11 @@ jobs:
       - name: Build native deps + mkxp-z for arm64-v8a (SPIKE)
         working-directory: spike-src/app/jni
         run: |
-          set -x
+          # Fix 2026-11-30 (run 46422758772): WITHOUT pipefail the step
+          # reported success even when get_deps.sh/make failed, because
+          # the pipeline's exit status was tee's (0). The 35 s "success"
+          # with a 579-byte log and no .so artifacts was fake.
+          set -exo pipefail
           ./get_deps.sh 2>&1 | tee "$GITHUB_WORKSPACE/deps-build.log"
           (cd mkxp-z && ./make_xxd.sh) 2>&1 | tee -a "$GITHUB_WORKSPACE/deps-build.log"
           make ABI=arm64-v8a 2>&1 | tee -a "$GITHUB_WORKSPACE/deps-build.log"
