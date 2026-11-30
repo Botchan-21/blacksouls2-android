@@ -200,3 +200,27 @@ Diverifikasi langsung, bukan asumsi:
 2. Ambil isi `deps-build.log` run 46422758772 (artifact `mkxpz-android-native-spike-log`, 579 byte) via browser task, lalu perbaiki langkah 9 spike dengan `set -euo pipefail` dan re-run NDK.
 3. Setelah binary desktop ada: unduh ke VM, boot game sampai title di xvfb + screenshot (menunggu Game.rgss3a lengkap — transfer kini lewat Google Drive, bukan SFTP).
 4. Audit Scripts.rvdata2 setelah Game.rgss3a lengkap di staging.
+
+
+---
+
+## Hasil akhir run Gate B — 2026-11-30 21:24 WIB (monitor subagent)
+
+### Desktop — run 46431479501 ✅ COMPLETED SUCCESS
+- Commit `fd491009` (perbaikan path binary `mkxp-z.x86_64`, timeout 90 menit). Durasi 13:44:37–14:12:32Z (~28 menit; configure Meson jauh lebih cepat dari run pertama berkat cache).
+- Job `build-linux`: semua 13 step sukses, termasuk Configure (Meson), Build (Ninja), Smoke test, Upload Linux binary.
+- Artifact: `mkxp-z-linux-x86_64` **170.784.320 byte** (~163 MB, binary asli — BUKTI build desktop berhasil) + `mkxp-z-linux-build-log` 122.959 byte.
+- Langkah berikut: unduh binary ke VM (butuh login GitHub — akun `daficahyadi1234@gmail.com` tidak mendukung password sign-in, pakai Continue with Google), lalu boot game sampai title di xvfb + screenshot (menunggu `Game.rgss3a` lengkap via Drive).
+
+### NDK spike — run 46432709908 ❌ job spike FAILURE (run-level "success" menipu)
+- Commit `5ab60d89` (pipefail + chmod +x). Durasi 13:51:42–13:52:21Z (~39 dtk). Job `mkxpz-native-spike` FAILURE di step build; `ndk-hello` sukses.
+- Penyebab terverifikasi dari log 579 byte run sebelumnya (diambil via browser setelah user login Google): `./get_deps.sh: Permission denied` dan `./make_xxd.sh: Permission denied` (clone tanpa +x), deps tidak pernah di-fetch, make mati di `No rule to make target 'pixman/configure.ac'`. Di run ini chmod menargetkan `./make_xxd.sh` di `app/jni`, padahal file itu ada di `app/jni/mkxp-z/make_xxd.sh` — dengan `set -e`, chmod yang gagal mematikan script sebelum `get_deps.sh` jalan. Artifact log bahkan tidak ada di run ini (hanya `ndk-hello-arm64-v8a` 1.774 byte).
+
+### NDK spike — run 46435968524 ❌ job spike FAILURE lagi (run-level "success" menipu)
+- Commit `649f1ba3` (chmod +x `./get_deps.sh mkxp-z/make_xxd.sh`). Durasi 14:10:14–14:14:32Z (~4 menit). Job `mkxpz-native-spike` FAILURE di step build; `ndk-hello` sukses.
+- Bukti: artifact `mkxpz-android-native-spike-log` **81.099 byte** (log asli akhirnya ada — isi log BELUM dibaca, perlu diambil via browser), dan TIDAK ADA artifact `mkxpz-android-native-libs-arm64-v8a` (tidak ada file .so yang ter-build). Tidak ada anotasi failure di check-runs.
+- Peringatan berulang: job ini punya `continue-on-error: true` — conclusion "success" di level run/job TIDAK PERNAH membuktikan build berhasil. Bukti sah hanya artifact .so + isi log.
+- Langkah berikut: baca isi `deps-build.log` 81.099 byte (run 46435968524) via browser, perbaiki akar masalahnya, re-run NDK.
+
+### Transfer game via Drive — BELUM MUNCUL (cek terakhir 21:23 WIB)
+- Folder `BLACK SOULS II` belum ada di Google Drive (dry-run `drive_download.py` masih gagal). User masih meng-upload dari laptop. SFTP tetap pause (staging 162 MB, rgss3a ~21%).
