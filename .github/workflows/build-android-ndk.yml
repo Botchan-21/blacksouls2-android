@@ -68,6 +68,11 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # v3 default packages is 'tools platform-tools'; Google no longer
+          # serves the legacy 'tools' package (fails 'Failed to find package
+          # tools'), so request only platform-tools (fix 2026-11-30).
+          packages: platform-tools
 
       - name: Install NDK r25c
         run: |
@@ -121,6 +126,11 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # v3 default packages is 'tools platform-tools'; Google no longer
+          # serves the legacy 'tools' package (fails 'Failed to find package
+          # tools'), so request only platform-tools (fix 2026-11-30).
+          packages: platform-tools
 
       - name: Install build tools (host)
         run: |
