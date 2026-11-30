@@ -109,3 +109,25 @@ Android yang bisa dimainkan secara native.
   terbukti bisa; distribusi file besar lain ditunda sampai Drive terhubung.
 - Tidak ada blocker biaya: semua langkah Gate A sejauh ini gratis
   (repo public, runner standar gratis, tanpa fitur berbayar).
+
+## Update 2026-11-30 12:34 WIB — Gate A transfer + Gate B spike dimulai
+
+### Transfer game (Gate A §4) — BERJALAN, akses OK
+- Akses baca `museagent` ke `C:\Games\BLACK SOULS II`: OK, tanpa icacls tambahan. icacls: BUILTIN\Users:(RX), Authenticated Users:(M). Remote shell PowerShell.
+- Game.rgss3a terukur: 699.880.039 byte. ver.txt = `1.1`. Audio total remote: 883 file, 1.145.104.051 byte.
+- Laju terukur: steam_api.dll 5.012.392 byte dalam 84,4 dtk = 59.388 B/s (~58 KB/s). Estimasi: Graphics ~29 mnt, rgss3a ~3,2 jam, sisa Audio ~5 jam. Dua sesi paralel berbagi pipa (~40 KB/s gabungan).
+- Metode: rsync TIDAK dipakai (gagal karena wrapper ssh hardcode user@host; rsync remote di Windows belum diverifikasi). Yang jalan: sftp via shim `~/workspace/tools/ssh_evox_sub.sh`, path remote `/C:/Games/BLACK SOULS II/...`, `reget`/`reget -R` resumable + retry.
+- SHA-256 cocok 3/3 sejauh ini: Game.ini 98 B d893dd11...effa038, ver.txt 3 B b05e2447...e66d0, steam_api.dll 7e5f58ae...c64b6 (remote via Get-FileHash).
+- Job latar belakang (hidup, dicek 12:34 WIB): Job A rgss3a PID 6010/sftp 6012, log transfer-rgss3a.log, 8,4 MB (~1,2%); Job B subset PID 6183/sftp 6185, log transfer-subset.log, Graphics mulai masuk. Job C sisa Audio BELUM mulai — auto-start setelah Job B verifikasi, via transfer-audio.sh. Bonus/ TIDAK PERNAH ditransfer.
+- CATATAN BUG transfer (perlu perbaikan saat verifikasi Job B): sftp `reget -R Graphics` membuat nesting ganda `BLACK SOULS II/Graphics/Graphics/Animations` — file ada tapi path salah satu level. Perbaiki/cek ulang sebelum audit.
+- Tidak ada file `*Title*` di Audio/BGM; sampel title memakai OP.ogg + Theme1.ogg. Format audio terkonfirmasi: ogg (BGM), wav, mp3 (BGS, mis. chilly_hell.mp3).
+- Log lengkap: `~/workspace/game-staging/TRANSFER.md` (lokal VM, bukan repo).
+
+### Gate B spike — riset player SELESAI, build/audit BELUM
+- Riset lengkap: `~/workspace/gateb-research/RESEARCH.md` (252 baris).
+- Rekomendasi #1: fork BookerRues9/mkxp-z-android-reworked (last push 2026-11-29, GPL-3.0 di LICENSE — README menyebut GPL v2-or-later, perlakukan sebagai GPL-3.0). Port Android penuh CI-built, NDK r25c, analisis Game.rgss3a + Win32API, kontrol sentuh, SAF. Caveat: teruji tuntas hanya OneShot (RGSS1); boot RGSS3 BELUM DIVERIFIKASI.
+- #2 upstream mkxp-z untuk leg desktop; #3 Plan B white-axe libretro core + frontend sendiri.
+- Estimasi: Plan A 1-2 minggu ke APK bootable pertama bila RGSS3 boot bersih, +2-4 minggu bila perlu perbaikan engine/shim Win32API.
+- Workflow draft (belum di-push, belum pernah jalan di CI): `~/workspace/gateb-research/workflows/build-desktop.yml` (120 baris, YAML OK) dan `build-android-ndk.yml` (188 baris, YAML OK; Job 1 ndk-hello wajib lulus, Job 2 mkxpz-native-spike continue-on-error).
+- Audit Scripts.rvdata2: BLOCKED — Game.rgss3a belum lengkap di staging. Metode sudah didokumentasikan di RESEARCH.md §5.
+- Langkah berikut: tunggu transfer, perbaiki nesting Graphics, verifikasi SHA-256 rgss3a, audit script, push workflow ke repo dan jalankan di Actions (desktop + NDK paralel).
