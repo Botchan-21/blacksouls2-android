@@ -1,0 +1,28 @@
+#!/bin/sh
+# Dispatcher "as" untuk build mkxp-z-android (2026-12-01):
+# clang -fno-integrated-as (pixman.mk:14) memanggil assembler dengan nama
+# telanjang "as"; NDK tidak punya "as" telanjang, hanya
+# aarch64-linux-android-as dan arm-linux-androideabi-as.
+# Sinyal utama: path -o ndk-build selalu memuat ABI (arm64-v8a/armeabi-v7a).
+# Fallback: .arch di file .s input, lalu flag -mfpu/-mfloat-abi (armv7).
+# Gagal keras bila tidak ada sinyal yang dikenali.
+NDK_AS_DIR=/home/museagent/Android/Sdk/ndk/23.1.7779620/toolchains/llvm/prebuilt/linux-x86_64/bin
+out=""; input=""
+prev=""
+for a in "$@"; do
+  case "$a" in *.s) input="$a";; esac
+  if [ "$prev" = "-o" ]; then out="$a"; fi
+  prev="$a"
+done
+case "$out" in
+  *arm64-v8a*) exec "$NDK_AS_DIR/aarch64-linux-android-as" "$@" ;;
+  *armeabi-v7a*) exec "$NDK_AS_DIR/arm-linux-androideabi-as" "$@" ;;
+esac
+if [ -n "$input" ] && grep -q -E "\.arch[[:space:]]+armv8" "$input" 2>/dev/null; then
+  exec "$NDK_AS_DIR/aarch64-linux-android-as" "$@"
+elif [ -n "$input" ] && grep -q -E "\.arch[[:space:]]+armv[67]" "$input" 2>/dev/null; then
+  exec "$NDK_AS_DIR/arm-linux-androideabi-as" "$@"
+fi
+for a in "$@"; do case "$a" in -mfpu=*|-mfloat-abi=*) exec "$NDK_AS_DIR/arm-linux-androideabi-as" "$@";; esac; done
+echo "as-dispatcher: tidak bisa menentukan ABI (out=$out input=$input)" >&2
+exit 1
