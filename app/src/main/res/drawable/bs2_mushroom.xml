@@ -1,0 +1,47 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="90dp"
+    android:viewportWidth="100"
+    android:viewportHeight="90">
+    <!-- Jamur gambar tangan dari mockup owner (tudung jingga, bintik krem, batang krem). -->
+    <!-- Batang -->
+    <path
+        android:pathData="M44,52c-3,14 -2,26 -6,34h24c-4,-8 -3,-20 -6,-34z"
+        android:fillColor="#D6CDB0"
+        android:strokeColor="#21170F"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <!-- Tudung -->
+    <path
+        android:pathData="M6,54C8,22 32,6 52,6s42,16 44,48c-30,6 -60,6 -90,0z"
+        android:fillColor="#C9A24A"
+        android:strokeColor="#21170F"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <!-- Bintik krem -->
+    <path
+        android:pathData="M22,32 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0"
+        android:fillColor="#EFE3A2"
+        android:strokeColor="#21170F"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M53,24 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0"
+        android:fillColor="#EFE3A2"
+        android:strokeColor="#21170F"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M72,44 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0"
+        android:fillColor="#EFE3A2"
+        android:strokeColor="#21170F"
+        android:strokeWidth="2" />
+    <!-- Titik tinta -->
+    <path
+        android:pathData="M28,33 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0"
+        android:fillColor="#21170F" />
+    <path
+        android:pathData="M59.6,25 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0"
+        android:fillColor="#21170F" />
+    <path
+        android:pathData="M75.6,45 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0"
+        android:fillColor="#21170F" />
+</vector>
