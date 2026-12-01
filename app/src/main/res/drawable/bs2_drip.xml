@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="20dp"
+    android:viewportWidth="100"
+    android:viewportHeight="20">
+    <!-- Tetesan darah di bawah judul (dari mockup owner). -->
+    <path
+        android:pathData="M12,2 L12,11 M31,0 L31,14 M58,1 L58,8 M83,0 L83,12"
+        android:strokeColor="#A3161C"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M10.8,11.5 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0"
+        android:fillColor="#A3161C" />
+    <path
+        android:pathData="M29.6,14.5 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0"
+        android:fillColor="#A3161C" />
+    <path
+        android:pathData="M81.8,12.5 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0"
+        android:fillColor="#A3161C" />
+</vector>
