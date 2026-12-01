@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gamepad BS2 v1 (ala Coffin, disesuaikan VX Ace).
+     Kiri-bawah: Joystick (default) ATAU D-Pad, satu slot bergantian.
+     Kanan-bawah: busur A (besar, hijau) + B (merah) ala Coffin.
+     L/R: pojok atas (page up/down menu). LARI: tengah-bawah (dash).
+     Tombol ≡: tepi-kanan tengah (buka panel pengaturan).
+     DIHAPUS: C (tombol mati di RGSS3), X/Y/Z/CTRL/ALT (tidak dipakai game). -->
+<RelativeLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/gamepad_layout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="ltr"
+    android:orientation="vertical"
+>
+    <com.hatkid.mkxpz.gamepad.GamepadJoystick
+        android:id="@+id/joystick"
+        android:layout_width="@dimen/_170sdp"
+        android:layout_height="@dimen/_170sdp"
+        android:layout_alignParentStart="true"
+        android:layout_alignParentBottom="true"
+        android:layout_marginStart="@dimen/_10sdp"
+        android:layout_marginTop="@dimen/_10sdp"
+        android:layout_marginEnd="@dimen/_10sdp"
+        android:layout_marginBottom="@dimen/_10sdp"
+    />
+
+    <com.hatkid.mkxpz.gamepad.GamepadDPad
+        android:id="@+id/dpad"
+        android:layout_width="@dimen/_160sdp"
+        android:layout_height="@dimen/_160sdp"
+        android:layout_alignParentStart="true"
+        android:layout_alignParentBottom="true"
+        android:layout_marginStart="@dimen/_10sdp"
+        android:layout_marginTop="@dimen/_10sdp"
+        android:layout_marginEnd="@dimen/_10sdp"
+        android:layout_marginBottom="@dimen/_10sdp"
+        android:clickable="false"
+        android:focusable="false"
+        app:bgDrawable="@drawable/gamepad_dpad_back_bs2"
+        app:fgDrawable="@drawable/gamepad_dpad_front_bs2"
+    />
+
+    <RelativeLayout
+        android:id="@+id/buttons_misc_left_layout"
+        android:layout_width="@dimen/_42sdp"
+        android:layout_height="@dimen/_42sdp"
+        android:layout_marginStart="@dimen/_10sdp"
+        android:layout_marginTop="@dimen/_25sdp"
+        android:layout_marginEnd="@dimen/_10sdp"
+        android:layout_marginBottom="@dimen/_10sdp"
+    >
+        <LinearLayout
+            android:id="@+id/buttons_misc_left_row"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            tools:ignore="UselessParent"
+        >
+            <com.hatkid.mkxpz.gamepad.GamepadButton
+                android:id="@+id/button_L"
+                android:layout_width="@dimen/_38sdp"
+                android:layout_height="@dimen/_38sdp"
+                android:layout_marginStart="@dimen/_2sdp"
+                android:layout_marginTop="@dimen/_2sdp"
+                android:layout_marginEnd="@dimen/_2sdp"
+                android:layout_marginBottom="@dimen/_2sdp"
+                app:bgDrawable="@drawable/gamepad_button_dark"
+                tools:ignore="ImageContrastCheck"
+            />
+        </LinearLayout>
+    </RelativeLayout>
+
+    <RelativeLayout
+        android:id="@+id/buttons_misc_right_layout"
+        android:layout_width="@dimen/_42sdp"
+        android:layout_height="@dimen/_42sdp"
+        android:layout_alignParentEnd="true"
+        android:layout_marginStart="@dimen/_10sdp"
+        android:layout_marginTop="@dimen/_25sdp"
+        android:layout_marginEnd="@dimen/_10sdp"
+        android:layout_marginBottom="@dimen/_10sdp"
+    >
+        <LinearLayout
+            android:id="@+id/buttons_misc_right_row"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            tools:ignore="UselessParent"
+        >
+            <com.hatkid.mkxpz.gamepad.GamepadButton
+                android:id="@+id/button_R"
+                android:layout_width="@dimen/_38sdp"
+                android:layout_height="@dimen/_38sdp"
+                android:layout_marginStart="@dimen/_2sdp"
+                android:layout_marginTop="@dimen/_2sdp"
+                android:layout_marginEnd="@dimen/_2sdp"
+                android:layout_marginBottom="@dimen/_2sdp"
+                app:bgDrawable="@drawable/gamepad_button_dark"
+                tools:ignore="ImageContrastCheck"
+            />
+        </LinearLayout>
+    </RelativeLayout>
+
+    <!-- Tombol A: serang/confirm (terbesar, pojok kanan-bawah) -->
+    <com.hatkid.mkxpz.gamepad.GamepadButton
+        android:id="@+id/button_A"
+        android:layout_width="@dimen/_74sdp"
+        android:layout_height="@dimen/_74sdp"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentBottom="true"
+        android:layout_marginStart="@dimen/_10sdp"
+        android:layout_marginTop="@dimen/_10sdp"
+        android:layout_marginEnd="@dimen/_10sdp"
+        android:layout_marginBottom="@dimen/_10sdp"
+        app:bgDrawable="@drawable/gamepad_button_a"
+        tools:ignore="ImageContrastCheck"
+    />
+
+    <!-- Tombol B: batal/menu (kiri-atas A, busur ala Coffin) -->
+    <com.hatkid.mkxpz.gamepad.GamepadButton
+        android:id="@+id/button_B"
+        android:layout_width="@dimen/_56sdp"
+        android:layout_height="@dimen/_56sdp"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentBottom="true"
+        android:layout_marginStart="@dimen/_10sdp"
+        android:layout_marginTop="@dimen/_10sdp"
+        android:layout_marginEnd="@dimen/_114sdp"
+        android:layout_marginBottom="@dimen/_82sdp"
+        app:bgDrawable="@drawable/gamepad_button_b"
+        tools:ignore="ImageContrastCheck"
+    />
+
+    <!-- Tombol LARI: dash (tengah-bawah) -->
+    <com.hatkid.mkxpz.gamepad.GamepadButton
+        android:id="@+id/button_SHIFT"
+        android:layout_width="@dimen/_56sdp"
+        android:layout_height="@dimen/_28sdp"
+        android:layout_alignParentBottom="true"
+        android:layout_centerHorizontal="true"
+        android:layout_marginStart="@dimen/_10sdp"
+        android:layout_marginTop="@dimen/_10sdp"
+        android:layout_marginEnd="@dimen/_10sdp"
+        android:layout_marginBottom="@dimen/_10sdp"
+        app:bgDrawable="@drawable/gamepad_button_square_dark"
+        tools:ignore="ImageContrastCheck"
+    />
+
+    <!-- Tombol ≡: panel pengaturan (tepi-kanan tengah, ala Coffin) -->
+    <com.hatkid.mkxpz.gamepad.GamepadButton
+        android:id="@+id/button_SETTINGS"
+        android:layout_width="@dimen/_36sdp"
+        android:layout_height="@dimen/_36sdp"
+        android:layout_alignParentEnd="true"
+        android:layout_centerVertical="true"
+        android:layout_marginStart="@dimen/_10sdp"
+        android:layout_marginTop="@dimen/_10sdp"
+        android:layout_marginEnd="@dimen/_6sdp"
+        android:layout_marginBottom="@dimen/_10sdp"
+        app:bgDrawable="@drawable/gamepad_button_dark"
+        tools:ignore="ImageContrastCheck"
+    />
+</RelativeLayout>
