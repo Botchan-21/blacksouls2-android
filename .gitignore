@@ -1,6 +1,13 @@
-# BLACK SOULS II — game assets and build outputs (NEVER commit these)
+# BLACK SOULS II — game files, build outputs, signing, local config.
+# NEVER commit your copy of the game, the staging copy, or the game ZIP.
+# The repository contains the porting source only; builders supply their
+# own legally acquired game files (see README.md).
+
+# Game files — never commit the game archive, its data, or the game ZIP.
 *.rgss3a
 *.rvdata2
+*.rvproj2
+Game.ini
 Data/
 Scripts.rvdata2
 Audio/
@@ -8,15 +15,66 @@ Graphics/
 Movies/
 Fonts/
 game-staging/
+game.tmp/
+game.tmp-data/
 *.zip
+
+# Translation pack (built from the private .xlsx by tools/translation/).
+# data-id.zip is derived from the game's Data files — never commit it.
+data-id.zip
+data-id-version.txt
+.translation-en.zip
+.translation-id
+
+# Build outputs
+*.apk
+*.aab
+app/build/
+build/
+build-*/
+.rpg2-tmp/
+node_modules/
+*.log
+*.tar.gz
+
+# Native dependency sources (downloaded by app/jni/get_deps.sh) and
+# their build products — not part of the repo.
+app/jni/SDL2/
+app/jni/SDL2_image/
+app/jni/SDL2_sound/
+app/jni/SDL2_ttf/
+app/jni/openal/
+app/jni/openssl/
+app/jni/pixman/
+app/jni/physfs/
+app/jni/libtheora/
+app/jni/libvorbis/
+app/jni/libogg/
+app/jni/libiconv/
+app/jni/uchardet/
+app/jni/ruby/
+app/jni/mkxp-z/xxd/
+app/jni/build-*/
+app/jni/*.a
+app/jni/*.so
+
+# Gradle / Android Studio
+.gradle/
+local.properties
+*.iml
+.idea/
+captures/
+
+# Signing — never commit your keystore. Every release must be signed
+# with the same keystore, or a new release cannot install over the old
+# one and saves will be lost.
 *.keystore
 *.jks
+keystore.properties
 
-# Build outputs / staging
-build/
-node_modules/
-*.apk
+# Local config
+.env
 
-# OS / editor
+# OS
 .DS_Store
 Thumbs.db
