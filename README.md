@@ -106,8 +106,12 @@ export JAVA_HOME=<jdk-17>
 export ANDROID_HOME=<sdk>
 export ANDROID_NDK_HOME=<sdk>/ndk/23.1.7779620
 export PATH=$PWD/toolchain-shim:$JAVA_HOME/bin:$PATH
+chmod +x gradlew toolchain-shim/as app/jni/get_deps.sh app/jni/mkxp-z/make_xxd.sh
 ./gradlew assembleDebug
 ```
+
+> **Note:** a fresh clone needs the `chmod +x` line above — the executable bit
+> is not preserved by the GitHub web upload used to publish this repo.
 
 The APKs land in `app/build/outputs/apk/debug/` (`mkxp-z-0.1.1-arm64-v8a-debug.apk`, `...-armeabi-v7a-debug.apk`, `...-universal-debug.apk`).
 
